@@ -1,0 +1,32 @@
+name: Build Vssk
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Ekstrak proyek
+        run: |
+          unzip -q vssk-project*.zip -d proj
+          cd proj && D=$(dirname "$(find . -name gradlew | head -1)") && echo "DIR=$PWD/$D" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Bangun APK
+        run: cd "$DIR" && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Siapkan APK
+        run: cp "$DIR"/app/build/outputs/apk/debug/app-debug.apk Vssk.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vssk-APK
+          path: Vssk.apk
+      - name: Rilis
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create v${{ github.run_number }} Vssk.apk --title "Vssk v${{ github.run_number }}" --notes "APK siap pasang"
+        
